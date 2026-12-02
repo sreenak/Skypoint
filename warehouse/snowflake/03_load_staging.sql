@@ -20,7 +20,7 @@ $$ TRY_TO_DATE(SUBSTR(v, 1, 2) || '0' || SUBSTR(v, 3), 'MMDDYYYY') $$;
 -- TRUE when a value has two different valid calendar readings.
 CREATE OR REPLACE FUNCTION REF.IS_AMBIGUOUS_DATE(v VARCHAR, fmt VARCHAR) RETURNS BOOLEAN AS
 $$
-  fmt = 'MDY_FLEX'
+  fmt IN ('MDY_FLEX', 'MMDDYYYY')
   AND REGEXP_LIKE(TRIM(v), '^[0-9]{7}$')
   AND REF.MDY7_AS_M_DD(TRIM(v)) IS NOT NULL
   AND REF.MDY7_AS_MM_D(TRIM(v)) IS NOT NULL
@@ -87,19 +87,6 @@ INSERT INTO STAGING.STG_MEMBER_PROFILE (
   enrollment_date, last_flight_date, tier_code, agent_name, state_code,
   country_raw, country_code, post_code, date_of_birth, is_active, member_type,
   age, days_since_flight, stale_member, as_of_date, dq_status)
-WITH src AS (
-  SELECT
-    l.*,
-    NULLIF(TRIM(l.member_id), '')                         AS member_id_c,
-    NULLIF(REGEXP_REPLACE(TRIM(l.member_name), '\\s+', ' '), '') AS member_name_c,
-    REF.PARSE_DATE(l.enrollment_date,  f.event_date_fmt)  AS enrollment_dt,
-    REF.PARSE_DATE(l.last_flight_date, f.event_date_fmt)  AS last_flight_dt,
-    REF.PARSE_DATE(l.date_of_birth,    f.dob_fmt)         AS dob_dt
-  FROM RAW.MEMBER_PROFILE_LANDING l
-  JOIN REF.SOURCE_DATE_FORMATS f ON f.source_system = l.source_system
-  WHERE l.load_batch_id = $BATCH_ID
-    AND l.record_type = 'D'
-)
 SELECT
   s.load_batch_id, s.file_name, s.file_date, s.line_no, s.source_system, s.source_record_id,
   IFF(s.member_id_c IS NOT NULL, 'MEMBER_ID', 'NAME')                       AS key_strategy,
@@ -127,7 +114,19 @@ SELECT
   DATEDIFF('day', COALESCE(s.last_flight_dt, s.enrollment_dt), $AS_OF_DATE) > 90 AS stale_member,
   $AS_OF_DATE,
   'PENDING'
-FROM src s
+FROM (
+  SELECT
+    l.*,
+    NULLIF(TRIM(l.member_id), '')                         AS member_id_c,
+    NULLIF(REGEXP_REPLACE(TRIM(l.member_name), '\\s+', ' '), '') AS member_name_c,
+    REF.PARSE_DATE(l.enrollment_date,  f.event_date_fmt)  AS enrollment_dt,
+    REF.PARSE_DATE(l.last_flight_date, f.event_date_fmt)  AS last_flight_dt,
+    REF.PARSE_DATE(l.date_of_birth,    f.dob_fmt)         AS dob_dt
+  FROM RAW.MEMBER_PROFILE_LANDING l
+  JOIN REF.SOURCE_DATE_FORMATS f ON f.source_system = l.source_system
+  WHERE l.load_batch_id = $BATCH_ID
+    AND l.record_type = 'D'
+) s
 LEFT JOIN REF.COUNTRY_ALIASES a ON a.alias = UPPER(TRIM(s.country));
 
 UPDATE RAW.LOAD_BATCHES

@@ -35,42 +35,45 @@ FROM RAW.REDEMPTION_FEED_LANDING l,
      LATERAL FLATTEN(input => l.payload:redemptions, OUTER => TRUE) r;
 
 -- -----------------------------------------------------------------------------
--- 2. Validations (one pass)
+-- 2. Validations (one pass: array of issues per row, expanded by FLATTEN)
 -- -----------------------------------------------------------------------------
-INSERT ALL
-  WHEN member_id IS NULL THEN
-    INTO DQ.DQ_ISSUES (load_batch_id, feed_type, line_no, record_key, column_name, rule_code, severity, message)
-    VALUES (load_batch_id, 'REDEMPTION', line_no, txn_id, 'member_id', 'MANDATORY_MISSING', 'ERROR', 'member_id is mandatory')
-  WHEN feed_date IS NULL THEN
-    INTO DQ.DQ_ISSUES (load_batch_id, feed_type, line_no, record_key, column_name, rule_code, severity, message)
-    VALUES (load_batch_id, 'REDEMPTION', line_no, txn_id, 'feed_date', 'INVALID_DATE', 'ERROR', 'feed_date must be YYYYMMDD')
-  WHEN txn_index IS NOT NULL AND txn_id IS NULL THEN
-    INTO DQ.DQ_ISSUES (load_batch_id, feed_type, line_no, record_key, column_name, rule_code, severity, message)
-    VALUES (load_batch_id, 'REDEMPTION', line_no, member_id, 'txn_id', 'MANDATORY_MISSING', 'ERROR', 'txn_id is mandatory')
-  WHEN txn_id IS NOT NULL AND txn_date IS NULL THEN
-    INTO DQ.DQ_ISSUES (load_batch_id, feed_type, line_no, record_key, column_name, column_value, rule_code, severity, message)
-    VALUES (load_batch_id, 'REDEMPTION', line_no, txn_id, 'txn_date', txn_date_raw, 'INVALID_DATE', 'ERROR', 'txn_date must be YYYYMMDD')
-  WHEN txn_date > feed_date THEN
-    INTO DQ.DQ_ISSUES (load_batch_id, feed_type, line_no, record_key, column_name, column_value, rule_code, severity, message)
-    VALUES (load_batch_id, 'REDEMPTION', line_no, txn_id, 'txn_date', txn_date_raw, 'TXN_AFTER_FEED_DATE', 'WARN', 'Transaction dated after the feed date')
-  WHEN txn_id IS NOT NULL AND (miles_redeemed IS NULL OR miles_redeemed <= 0) THEN
-    INTO DQ.DQ_ISSUES (load_batch_id, feed_type, line_no, record_key, column_name, column_value, rule_code, severity, message)
-    VALUES (load_batch_id, 'REDEMPTION', line_no, txn_id, 'miles_redeemed', miles_redeemed_raw, 'INVALID_MILES', 'ERROR', 'miles_redeemed must be a positive integer')
-  WHEN txn_id IS NOT NULL AND (status IS NULL OR status NOT IN ('COMPLETED', 'PENDING', 'CANCELLED', 'REVERSED')) THEN
-    INTO DQ.DQ_ISSUES (load_batch_id, feed_type, line_no, record_key, column_name, column_value, rule_code, severity, message)
-    VALUES (load_batch_id, 'REDEMPTION', line_no, txn_id, 'status', status, 'INVALID_STATUS', 'ERROR', 'Unknown status')
-  WHEN txn_copies > 1 THEN
-    INTO DQ.DQ_ISSUES (load_batch_id, feed_type, line_no, record_key, column_name, rule_code, severity, message)
-    VALUES (load_batch_id, 'REDEMPTION', line_no, txn_id, 'txn_id', 'DUPLICATE_KEY_IN_BATCH', 'WARN', 'txn_id appears more than once in the feed')
-  WHEN txn_id IS NOT NULL AND member_known = FALSE THEN
-    INTO DQ.DQ_ISSUES (load_batch_id, feed_type, line_no, record_key, column_name, column_value, rule_code, severity, message)
-    VALUES (load_batch_id, 'REDEMPTION', line_no, txn_id, 'member_id', member_id, 'ORPHAN_REDEMPTION', 'WARN', 'No member profile for this member_id (yet)')
-SELECT f.*,
-       COUNT(f.txn_id) OVER (PARTITION BY f.txn_id) AS txn_copies,
-       (m.member_id IS NOT NULL)                    AS member_known
-FROM STAGING.V_REDEMPTIONS_FLAT f
-LEFT JOIN (SELECT DISTINCT member_id FROM CORE.MEMBERS_CURRENT) m ON m.member_id = f.member_id
-WHERE f.load_batch_id = $RDM_BATCH_ID;
+INSERT INTO DQ.DQ_ISSUES (load_batch_id, feed_type, line_no, record_key, column_name, column_value, rule_code, severity, message)
+SELECT
+  r.load_batch_id, 'REDEMPTION', r.line_no, COALESCE(r.txn_id, r.member_id),
+  i.value:col::VARCHAR, i.value:val::VARCHAR, i.value:rule::VARCHAR, i.value:sev::VARCHAR, i.value:msg::VARCHAR
+FROM (
+  SELECT f.*,
+         COUNT(f.txn_id) OVER (PARTITION BY f.txn_id) AS txn_copies,
+         (m.member_id IS NOT NULL)                    AS member_known
+  FROM STAGING.V_REDEMPTIONS_FLAT f
+  LEFT JOIN (SELECT DISTINCT member_id FROM CORE.MEMBERS_CURRENT) m ON m.member_id = f.member_id
+  WHERE f.load_batch_id = $RDM_BATCH_ID
+) r,
+LATERAL FLATTEN(input => ARRAY_CONSTRUCT_COMPACT(
+  IFF(r.member_id IS NULL,
+      OBJECT_CONSTRUCT('rule', 'MANDATORY_MISSING', 'sev', 'ERROR', 'col', 'member_id', 'msg', 'member_id is mandatory'), NULL),
+  IFF(r.feed_date IS NULL,
+      OBJECT_CONSTRUCT('rule', 'INVALID_DATE', 'sev', 'ERROR', 'col', 'feed_date', 'msg', 'feed_date must be YYYYMMDD'), NULL),
+  IFF(r.txn_index IS NOT NULL AND r.txn_id IS NULL,
+      OBJECT_CONSTRUCT('rule', 'MANDATORY_MISSING', 'sev', 'ERROR', 'col', 'txn_id', 'msg', 'txn_id is mandatory'), NULL),
+  IFF(r.txn_id IS NOT NULL AND r.txn_date IS NULL,
+      OBJECT_CONSTRUCT('rule', 'INVALID_DATE', 'sev', 'ERROR', 'col', 'txn_date', 'val', r.txn_date_raw,
+                       'msg', 'txn_date must be YYYYMMDD'), NULL),
+  IFF(r.txn_date > r.feed_date,
+      OBJECT_CONSTRUCT('rule', 'TXN_AFTER_FEED_DATE', 'sev', 'WARN', 'col', 'txn_date', 'val', r.txn_date_raw,
+                       'msg', 'Transaction dated after the feed date'), NULL),
+  IFF(r.txn_id IS NOT NULL AND (r.miles_redeemed IS NULL OR r.miles_redeemed <= 0),
+      OBJECT_CONSTRUCT('rule', 'INVALID_MILES', 'sev', 'ERROR', 'col', 'miles_redeemed', 'val', r.miles_redeemed_raw,
+                       'msg', 'miles_redeemed must be a positive integer'), NULL),
+  IFF(r.txn_id IS NOT NULL AND (r.status IS NULL OR r.status NOT IN ('COMPLETED', 'PENDING', 'CANCELLED', 'REVERSED')),
+      OBJECT_CONSTRUCT('rule', 'INVALID_STATUS', 'sev', 'ERROR', 'col', 'status', 'val', r.status, 'msg', 'Unknown status'), NULL),
+  IFF(r.txn_copies > 1,
+      OBJECT_CONSTRUCT('rule', 'DUPLICATE_KEY_IN_BATCH', 'sev', 'WARN', 'col', 'txn_id',
+                       'msg', 'txn_id appears more than once in the feed'), NULL),
+  IFF(r.txn_id IS NOT NULL AND NOT r.member_known,
+      OBJECT_CONSTRUCT('rule', 'ORPHAN_REDEMPTION', 'sev', 'WARN', 'col', 'member_id', 'val', r.member_id,
+                       'msg', 'No member profile for this member_id (yet)'), NULL)
+)) i;
 
 -- -----------------------------------------------------------------------------
 -- 3. Upsert. txn_id is the key; the newest feed_date wins, so a PENDING

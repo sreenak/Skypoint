@@ -75,10 +75,11 @@ BEGIN
     LET tbl VARCHAR := c.target_table;
     LET cc  VARCHAR := c.country_code;
 
-    EXECUTE IMMEDIATE
-      'DELETE FROM ' || tbl || ' WHERE member_key IN (SELECT member_key FROM WINNERS)';
+    -- EXECUTE IMMEDIATE takes a variable, not an expression
+    LET del_sql VARCHAR := 'DELETE FROM ' || tbl || ' WHERE member_key IN (SELECT member_key FROM WINNERS)';
+    EXECUTE IMMEDIATE :del_sql;
 
-    EXECUTE IMMEDIATE
+    LET ins_sql VARCHAR :=
       'INSERT INTO ' || tbl || ' (member_key, key_strategy, member_id, member_name, enrollment_date,
          last_flight_date, tier_code, agent_name, state_code, country_code, post_code, date_of_birth,
          is_active, member_type, age, stale_member, source_system, load_batch_id, file_name,
@@ -88,6 +89,7 @@ BEGIN
          is_active, member_type, age, stale_member, source_system, load_batch_id, file_name,
          file_date, line_no, CURRENT_TIMESTAMP()
        FROM WINNERS WHERE country_code = ''' || cc || '''';
+    EXECUTE IMMEDIATE :ins_sql;
   END FOR;
 
   COMMIT;

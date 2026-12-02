@@ -100,12 +100,12 @@ CREATE TABLE IF NOT EXISTS RAW.LOAD_BATCHES (
   source_system      VARCHAR(50)   NOT NULL,      -- SKYPOINTS_SPEC | LEGACY_AUS | ...
   file_name          VARCHAR(500)  NOT NULL,
   file_date          DATE,                        -- business date parsed from file name
-  status             VARCHAR(20)   NOT NULL DEFAULT 'RECEIVED', -- RECEIVED|LOADED|FAILED
+  status             VARCHAR(20)   DEFAULT 'RECEIVED' NOT NULL, -- RECEIVED|LOADED|FAILED
   landed_rows        NUMBER,
   staged_rows        NUMBER,
   rejected_rows      NUMBER,
   loaded_target_rows NUMBER,
-  received_at        TIMESTAMP_NTZ NOT NULL DEFAULT CURRENT_TIMESTAMP(),
+  received_at        TIMESTAMP_NTZ DEFAULT CURRENT_TIMESTAMP() NOT NULL,
   completed_at       TIMESTAMP_NTZ,
   CONSTRAINT uq_load_batches_file UNIQUE (file_name)  -- informational in Snowflake; enforced in the loader
 );
@@ -134,10 +134,10 @@ CREATE TABLE IF NOT EXISTS RAW.MEMBER_PROFILE_LANDING (
   date_of_birth      VARCHAR(100),
   is_active          VARCHAR(100),
   -- legacy country extracts only (see docs/data-quality-findings.md §3)
-  source_system      VARCHAR(50)   NOT NULL DEFAULT 'SKYPOINTS_SPEC',
+  source_system      VARCHAR(50)   DEFAULT 'SKYPOINTS_SPEC' NOT NULL,
   source_record_id   VARCHAR(100),
   member_type        VARCHAR(10),
-  landed_at          TIMESTAMP_NTZ NOT NULL DEFAULT CURRENT_TIMESTAMP()
+  landed_at          TIMESTAMP_NTZ DEFAULT CURRENT_TIMESTAMP() NOT NULL
 )
 CLUSTER BY (file_date);
 
@@ -149,7 +149,7 @@ CREATE TABLE IF NOT EXISTS RAW.REDEMPTION_FEED_LANDING (
   file_name          VARCHAR(500)  NOT NULL,
   line_no            NUMBER        NOT NULL,
   payload            VARIANT       NOT NULL,
-  landed_at          TIMESTAMP_NTZ NOT NULL DEFAULT CURRENT_TIMESTAMP()
+  landed_at          TIMESTAMP_NTZ DEFAULT CURRENT_TIMESTAMP() NOT NULL
 );
 
 -- -----------------------------------------------------------------------------
@@ -183,8 +183,8 @@ CREATE TABLE IF NOT EXISTS STAGING.STG_MEMBER_PROFILE (
   days_since_flight  NUMBER,
   stale_member       BOOLEAN,                  -- days_since_flight > 90
   as_of_date         DATE          NOT NULL,
-  dq_status          VARCHAR(10)   NOT NULL DEFAULT 'PENDING', -- PENDING|VALID|WARN|REJECTED|DUPLICATE
-  staged_at          TIMESTAMP_NTZ NOT NULL DEFAULT CURRENT_TIMESTAMP()
+  dq_status          VARCHAR(10)   DEFAULT 'PENDING' NOT NULL, -- PENDING|VALID|WARN|REJECTED|DUPLICATE
+  staged_at          TIMESTAMP_NTZ DEFAULT CURRENT_TIMESTAMP() NOT NULL
 )
 CLUSTER BY (member_key);
 
@@ -215,7 +215,7 @@ CREATE TABLE IF NOT EXISTS CORE.TABLE_INDIA (
   file_name          VARCHAR(500)  NOT NULL,
   file_date          DATE,
   line_no            NUMBER        NOT NULL,
-  updated_at         TIMESTAMP_NTZ NOT NULL DEFAULT CURRENT_TIMESTAMP()
+  updated_at         TIMESTAMP_NTZ DEFAULT CURRENT_TIMESTAMP() NOT NULL
 )
 CLUSTER BY (member_key);
 
@@ -245,7 +245,7 @@ CREATE TABLE IF NOT EXISTS CORE.REDEMPTIONS (
   feed_date          DATE          NOT NULL,
   load_batch_id      NUMBER        NOT NULL,
   file_name          VARCHAR(500)  NOT NULL,
-  updated_at         TIMESTAMP_NTZ NOT NULL DEFAULT CURRENT_TIMESTAMP()
+  updated_at         TIMESTAMP_NTZ DEFAULT CURRENT_TIMESTAMP() NOT NULL
 )
 CLUSTER BY (member_id, txn_date);
 
@@ -263,5 +263,5 @@ CREATE TABLE IF NOT EXISTS DQ.DQ_ISSUES (
   rule_code          VARCHAR(50)   NOT NULL,
   severity           VARCHAR(5)    NOT NULL,   -- ERROR | WARN
   message            VARCHAR(2000),
-  detected_at        TIMESTAMP_NTZ NOT NULL DEFAULT CURRENT_TIMESTAMP()
+  detected_at        TIMESTAMP_NTZ DEFAULT CURRENT_TIMESTAMP() NOT NULL
 );

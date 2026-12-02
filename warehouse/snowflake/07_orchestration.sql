@@ -70,7 +70,7 @@ ALTER TASK CORE.TSK_REFRESH_DERIVED RESUME;
 --  * Clustering: STG on member_key, CORE tables on member_key, REDEMPTIONS on
 --    (member_id, txn_date). The split procedure only touches keys in the batch,
 --    so each MERGE/DELETE prunes to a tiny fraction of micro-partitions.
---  * Validations are single-pass INSERT ALL; window functions are partitioned
+--  * Validations are single-pass (array of issues + FLATTEN); window functions are partitioned
 --    by batch so they never scan history.
 --  * Monitoring: RAW.LOAD_BATCHES (landed = staged, rejected %, status) +
 --    DQ.DQ_ISSUES trend per rule_code; alert when rejected % exceeds a threshold.
