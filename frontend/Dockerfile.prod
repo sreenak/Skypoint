@@ -1,0 +1,17 @@
+# Production image for the React dashboard — published to Docker Hub.
+# Static build served by nginx, which also proxies /api to the Rails API.
+#   docker build -f frontend/Dockerfile.prod -t <user>/skypoints-frontend frontend
+
+FROM node:22-slim AS build
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci
+COPY . .
+RUN npm run build
+
+FROM nginx:1.27-alpine
+# Upstream for /api; override at runtime with -e API_UPSTREAM=http://host:port
+ENV API_UPSTREAM=http://backend:3000
+COPY nginx.conf.template /etc/nginx/templates/default.conf.template
+COPY --from=build /app/dist /usr/share/nginx/html
+EXPOSE 80

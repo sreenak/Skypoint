@@ -1,0 +1,10 @@
+# Context for backend/Dockerfile.prod is the repo root: send only what it needs
+.git
+frontend
+warehouse
+docs
+.github
+backend/log/*
+backend/tmp/*
+backend/.bundle
+backend/vendor/bundle

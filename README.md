@@ -86,7 +86,24 @@ Postgres on host port 5433. Run tests inside the containers with
 `docker compose exec backend bin/rails test` and `docker compose exec frontend npm test`.
 `docker compose down -v` stops everything and deletes the database.
 
-### Option B — locally
+### Option B — published images from Docker Hub (no source code needed)
+
+```bash
+DOCKERHUB_USER=<user> docker compose -f docker-compose.hub.yml up
+```
+
+Dashboard on http://localhost:8080 (nginx serves the React build and proxies `/api` to Rails,
+which runs in production mode). To publish new images (multi-arch, Intel + Apple Silicon):
+
+```bash
+docker login
+scripts/publish-images.sh <dockerhub-user>
+```
+
+> Snowflake is a cloud service and can't run in a container; the SQL in `warehouse/snowflake/`
+> runs on a Snowflake account (the free trial is enough).
+
+### Option C — locally
 
 Prerequisites: Ruby 3.2+, Node 20+, PostgreSQL 14+.
 

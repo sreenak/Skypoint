@@ -1,0 +1,40 @@
+# Run the published images — no source code, Ruby or Node needed:
+#   DOCKERHUB_USER=<your-user> docker compose -f docker-compose.hub.yml up
+# Dashboard: http://localhost:8080
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    image: ${DOCKERHUB_USER:?set DOCKERHUB_USER}/skypoints-backend:${TAG:-latest}
+    environment:
+      DATABASE_URL: postgres://postgres:postgres@db:5432/skypoints_production
+      # Demo-only secret. Generate a real one for anything public: openssl rand -hex 64
+      SECRET_KEY_BASE: ${SECRET_KEY_BASE:-demo-only-secret-change-me-0123456789abcdef0123456789abcdef}
+      ENABLE_DEMO_ENDPOINTS: "true"
+    ports:
+      - "3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    image: ${DOCKERHUB_USER:?set DOCKERHUB_USER}/skypoints-frontend:${TAG:-latest}
+    ports:
+      - "8080:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  pgdata:
