@@ -6,45 +6,63 @@ import Issues from "./components/Issues";
 import Redemptions from "./components/Redemptions";
 import MemberDetail from "./components/MemberDetail";
 
-const TABS = [
-  ["overview", "Overview"],
-  ["loads", "Loads"],
-  ["countries", "Country tables"],
-  ["issues", "Data quality"],
-  ["redemptions", "Redemptions"],
+const SECTIONS = [
+  { id: "overview", label: "Overview", hint: "Where records went" },
+  { id: "files", label: "Files", hint: "Every file received" },
+  { id: "countries", label: "Members by country", hint: "The country tables" },
+  { id: "quality", label: "Data quality", hint: "Why records were set aside" },
+  { id: "redemptions", label: "Redemptions", hint: "Miles redeemed" },
 ];
 
 export default function App() {
-  const [tab, setTab] = useState("overview");
+  const [section, setSection] = useState("overview");
   const [member, setMember] = useState(null);
   // Bumped after any load so every view refetches.
   const [refreshKey, setRefreshKey] = useState(0);
-  const changed = () => setRefreshKey((k) => k + 1);
-  const props = { refreshKey, onChanged: changed, onSelectMember: setMember };
+  const props = {
+    refreshKey,
+    onChanged: () => setRefreshKey((k) => k + 1),
+    onSelectMember: setMember,
+    onNavigate: setSection,
+  };
 
   return (
-    <div className="app">
-      <header className="topbar">
+    <div className="shell">
+      <aside className="rail">
         <div className="brand">
-          <span className="logo" aria-hidden>✈</span>
+          <svg className="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+            <circle cx="6" cy="24" r="3.5" />
+            <circle cx="26" cy="8" r="3.5" />
+            <path d="M6 24 C 12 12, 18 20, 26 8" />
+          </svg>
           <div>
-            <h1>SkyPoints</h1>
-            <p>Member pipeline · raw → staging → country tables</p>
+            <div className="brand-name">SkyPoints</div>
+            <div className="brand-sub">Member data pipeline</div>
           </div>
         </div>
-        <nav className="tabs" aria-label="sections">
-          {TABS.map(([id, label]) => (
-            <button key={id} className={tab === id ? "active" : ""} onClick={() => setTab(id)}>{label}</button>
+        <nav aria-label="Sections">
+          {SECTIONS.map((s) => (
+            <button
+              key={s.id}
+              className={`rail-link ${section === s.id ? "is-active" : ""}`}
+              aria-current={section === s.id ? "page" : undefined}
+              onClick={() => setSection(s.id)}
+            >
+              <span className="rail-label">{s.label}</span>
+              <span className="rail-hint">{s.hint}</span>
+            </button>
           ))}
         </nav>
-      </header>
-      <main>
-        {tab === "overview" && <Overview {...props} />}
-        {tab === "loads" && <Loads {...props} />}
-        {tab === "countries" && <Countries {...props} />}
-        {tab === "issues" && <Issues {...props} />}
-        {tab === "redemptions" && <Redemptions {...props} />}
+      </aside>
+
+      <main className="content">
+        {section === "overview" && <Overview {...props} />}
+        {section === "files" && <Loads {...props} />}
+        {section === "countries" && <Countries {...props} />}
+        {section === "quality" && <Issues {...props} />}
+        {section === "redemptions" && <Redemptions {...props} />}
       </main>
+
       {member && <MemberDetail memberKey={member} onClose={() => setMember(null)} />}
     </div>
   );

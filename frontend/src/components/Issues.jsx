@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { api } from "../api";
 import { useAsync } from "./useAsync";
-import { Panel, Status } from "./ui";
+import { PageHeader, Panel, Status } from "./ui";
 import IssuesTable from "./IssuesTable";
 
 export default function Issues({ refreshKey, onSelectMember }) {
@@ -12,14 +12,19 @@ export default function Issues({ refreshKey, onSelectMember }) {
   const rules = [...new Set(summary.data?.top_rules?.map((r) => r.rule_code) ?? [])].sort();
 
   return (
+    <>
+    <PageHeader
+      title="Data quality"
+      lede="Every rule a record broke. Errors keep a record out of the country tables; warnings are logged and the record still loads."
+    />
     <Panel
-      title={`Data-quality issues${issues.data ? ` · ${issues.data.total}` : ""}`}
+      title={issues.data ? `${issues.data.total} issues` : "Issues"}
       actions={
         <>
           <select aria-label="severity" value={severity} onChange={(e) => setSeverity(e.target.value)}>
-            <option value="">All severities</option>
-            <option value="ERROR">ERROR (row rejected)</option>
-            <option value="WARN">WARN (row loaded)</option>
+            <option value="">Errors and warnings</option>
+            <option value="ERROR">Errors (record rejected)</option>
+            <option value="WARN">Warnings (record loaded)</option>
           </select>
           <select aria-label="rule" value={rule} onChange={(e) => setRule(e.target.value)}>
             <option value="">All rules</option>
@@ -32,5 +37,6 @@ export default function Issues({ refreshKey, onSelectMember }) {
         <IssuesTable issues={issues.data?.issues ?? []} showFile onSelectMember={onSelectMember} />
       </Status>
     </Panel>
+    </>
   );
 }

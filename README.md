@@ -81,7 +81,7 @@ Needs only Docker Desktop. From this folder:
 docker compose up --build
 ```
 
-Open **http://localhost:8080** and click **Load sample data** (as-of date `2024-01-20` for the demo).
+Open **http://localhost:8080** and click **Load sample files** (as-of date `2024-01-20` for the demo).
 The API is on :3000. `docker compose down -v` stops everything and deletes the database.
 
 * Without `--build`, Compose pulls the published images `sreenakodoth/skypoints-backend` and
@@ -153,7 +153,7 @@ CI (`.github/workflows/ci.yml`) runs all three.
 
 ## Demo script
 
-1. **Overview → Load sample data** (as-of date `2024-01-20`). Seven files load in order.
+1. **Overview → Load sample files** (as-of date `2024-01-20`). Seven files load in order.
 2. **Loads**: each file's counts per layer; click `SKYPOINTS_MEMBERS_20240116…` — duplicate Elena skipped,
    four rows rejected (missing name, month 13, DOB in 2030, country `CHN`), `moved = 1`.
 3. **Country tables → United States → Ravi**: record history shows day 1 (IND) and day 2 (USA); the newer one won,
