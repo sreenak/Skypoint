@@ -91,8 +91,9 @@ The API is on :3000. `docker compose down -v` stops everything and deletes the d
 * Run the tests in containers: `docker compose -f docker-compose.dev.yml exec backend bin/rails test`.
 * Publish new multi-arch images: `docker login && scripts/publish-images.sh sreenakodoth`.
 
-> Snowflake is a cloud service and can't run in a container; the SQL in `warehouse/snowflake/`
-> runs on a Snowflake account (the free trial is enough).
+> Snowflake is a cloud service and can't run in a container. To run the warehouse SQL, paste
+> `warehouse/snowflake/00_run_everything.sql` into a Snowsight worksheet on a free trial and click
+> Run All — see [`warehouse/snowflake/README.md`](warehouse/snowflake/README.md).
 
 ### Without Docker
 
