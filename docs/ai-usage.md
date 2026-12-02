@@ -25,6 +25,11 @@ it was used and what was checked rather than taken on trust.
 * A `GROUP BY` combined with an inherited `ORDER BY` failed in Postgres only
   for the member endpoint — caught by a request test.
 * The member drawer clipped its "winner" marker — caught by viewing it.
+* The first Snowflake SQL used `INSERT ALL` with literal values, `EXECUTE
+  IMMEDIATE` on an expression, and `NOT NULL DEFAULT` column order — none of
+  which Snowflake accepts. Caught by reviewing against Snowflake's rules before
+  the first real run; the generated runner then passed all 15 self-checks on a
+  trial account.
 
 ## Decisions kept with the human
 

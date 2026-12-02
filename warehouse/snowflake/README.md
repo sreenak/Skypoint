@@ -13,13 +13,17 @@
 
 ## Run it on a trial account
 
-1. Snowsight → **+** → **SQL Worksheet**
+1. Snowsight → **Workspaces** (or **Create**) → **SQL File**
 2. Paste the whole of `00_run_everything.sql`
 3. **Run All** (Cmd/Ctrl + Shift + Enter)
 
 It recreates the `SKYPOINTS` database, loads day 1 and day 2 of the sample
 data, runs 01 → 03 → 04 → 05 → 06 for each day, and ends with a self-check
 table where every row should read `PASS`.
+
+Verified on a Snowflake trial account (December 2026): 15 of 15 checks pass.
+
+![Self-check result](../../docs/screenshots/snowflake-self-check.png)
 
 `00_run_everything.sql` is generated from the numbered scripts and
 `sample_data/` so it never drifts from them:

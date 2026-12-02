@@ -9,7 +9,7 @@ The solution has two halves:
 
 | | What | Where |
 |---|---|---|
-| **Warehouse (production path)** | Snowflake SQL for every deliverable, set-based and stream/task driven for billions of rows/day | [`warehouse/snowflake/`](warehouse/snowflake) |
+| **Warehouse (production path)** | Snowflake SQL for every deliverable, set-based and stream/task driven for billions of rows/day — verified on a Snowflake account | [`warehouse/snowflake/`](warehouse/snowflake) |
 | **Application (control plane + live demo)** | Rails API (Postgres) that runs the same pipeline end to end, plus a React dashboard to upload files and inspect every layer | [`backend/`](backend), [`frontend/`](frontend) |
 
 ![Overview](docs/screenshots/overview.png)
@@ -92,8 +92,9 @@ The API is on :3000. `docker compose down -v` stops everything and deletes the d
 * Publish new multi-arch images: `docker login && scripts/publish-images.sh sreenakodoth`.
 
 > Snowflake is a cloud service and can't run in a container. To run the warehouse SQL, paste
-> `warehouse/snowflake/00_run_everything.sql` into a Snowsight worksheet on a free trial and click
-> Run All — see [`warehouse/snowflake/README.md`](warehouse/snowflake/README.md).
+> `warehouse/snowflake/00_run_everything.sql` into a Snowsight SQL file on a free trial and click
+> Run All — see [`warehouse/snowflake/README.md`](warehouse/snowflake/README.md). Verified on a
+> Snowflake trial account: all 15 self-checks pass.
 
 ### Without Docker
 
@@ -151,6 +152,12 @@ cd frontend && npm test
 * **8** React component tests.
 
 CI (`.github/workflows/ci.yml`) runs all three.
+
+**Snowflake:** `warehouse/snowflake/00_run_everything.sql` ends with a 15-row self-check
+(latest record wins, Age, Stale_Member, data-quality outcomes, redemption upsert and join).
+Run on a Snowflake trial account, all 15 pass:
+
+![Snowflake self-check](docs/screenshots/snowflake-self-check.png)
 
 ## Demo script
 
