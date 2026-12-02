@@ -1,15 +1,22 @@
-# Whole stack in one command:   docker compose up --build
-#   Dashboard  http://localhost:5173
+# The whole SkyPoints stack — one command from this folder:
+#
+#   docker compose up --build
+#
+#   Dashboard  http://localhost:8080   (click "Load sample data")
 #   API        http://localhost:3000
-#   Postgres   localhost:5433 (user/password: postgres)
+#
+# Builds production images locally (Rails in production mode, React built and
+# served by nginx). Without --build, Compose pulls the published images
+# sreenakodoth/skypoints-* from Docker Hub instead of building.
+# For live code reload while developing, use docker-compose.dev.yml.
+name: skypoints
+
 services:
   db:
     image: postgres:16
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
-    ports:
-      - "5433:5432" # 5433 on the host so it never clashes with a local Postgres
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -19,35 +26,31 @@ services:
       retries: 20
 
   backend:
-    build: ./backend
+    image: ${DOCKERHUB_USER:-sreenakodoth}/skypoints-backend:${TAG:-latest}
+    build:
+      context: .
+      dockerfile: backend/Dockerfile.prod
     environment:
-      DB_HOST: db
-      DB_PORT: 5432
-      DB_USER: postgres
-      DB_PASSWORD: postgres
-      RAILS_ENV: development
+      DATABASE_URL: postgres://postgres:postgres@db:5432/skypoints_production
+      # Demo-only secret. For anything public: openssl rand -hex 64
+      SECRET_KEY_BASE: ${SECRET_KEY_BASE:-demo-only-secret-change-me-0123456789abcdef0123456789abcdef}
+      ENABLE_DEMO_ENDPOINTS: "true"
     ports:
       - "3000:3000"
-    volumes:
-      - ./backend:/app            # code changes reload without rebuilding
-      - bundle:/usr/local/bundle  # keep installed gems out of the mounted folder
-      - ./sample_data:/sample_data:ro
     depends_on:
       db:
         condition: service_healthy
 
   frontend:
-    build: ./frontend
-    environment:
-      API_URL: http://backend:3000  # Vite proxies /api here (see vite.config.js)
+    image: ${DOCKERHUB_USER:-sreenakodoth}/skypoints-frontend:${TAG:-latest}
+    build:
+      context: frontend
+      dockerfile: Dockerfile.prod
     ports:
-      - "5173:5173"
-    volumes:
-      - ./frontend:/app
-      - /app/node_modules           # keep the container's node_modules
+      - "8080:80"
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
 
 volumes:
   pgdata:
-  bundle:

@@ -73,37 +73,28 @@ A few highlights (full list with rule codes in the findings doc):
 
 ## Running it
 
-### Option A — Docker (one command)
+### Docker — one command (recommended)
 
-Needs only Docker Desktop.
+Needs only Docker Desktop. From this folder:
 
 ```bash
 docker compose up --build
 ```
 
-Open http://localhost:5173 and click **Load sample data**. The API is on :3000,
-Postgres on host port 5433. Run tests inside the containers with
-`docker compose exec backend bin/rails test` and `docker compose exec frontend npm test`.
-`docker compose down -v` stops everything and deletes the database.
+Open **http://localhost:8080** and click **Load sample data** (as-of date `2024-01-20` for the demo).
+The API is on :3000. `docker compose down -v` stops everything and deletes the database.
 
-### Option B — published images from Docker Hub (no source code needed)
-
-```bash
-docker compose -f docker-compose.hub.yml up      # pulls sreenakodoth/skypoints-*
-```
-
-Dashboard on http://localhost:8080 (nginx serves the React build and proxies `/api` to Rails,
-which runs in production mode). To publish new images (multi-arch, Intel + Apple Silicon):
-
-```bash
-docker login
-scripts/publish-images.sh sreenakodoth
-```
+* Without `--build`, Compose pulls the published images `sreenakodoth/skypoints-backend` and
+  `sreenakodoth/skypoints-frontend` from Docker Hub instead of building them.
+* Live code reload while developing: `docker compose -f docker-compose.dev.yml up --build`
+  (dashboard on :5173).
+* Run the tests in containers: `docker compose -f docker-compose.dev.yml exec backend bin/rails test`.
+* Publish new multi-arch images: `docker login && scripts/publish-images.sh sreenakodoth`.
 
 > Snowflake is a cloud service and can't run in a container; the SQL in `warehouse/snowflake/`
 > runs on a Snowflake account (the free trial is enough).
 
-### Option C — locally
+### Without Docker
 
 Prerequisites: Ruby 3.2+, Node 20+, PostgreSQL 14+.
 
