@@ -58,6 +58,30 @@ class ApiTest < ActionDispatch::IntegrationTest
     assert_operator body["staging_status"]["REJECTED"], :>, 0
   end
 
+  test "redemptions list flags orphans and filters by status" do
+    upload("SKYPOINTS_MEMBERS_20240115_093000.txt")
+    upload("SKYPOINTS_REDEMPTIONS_20240115.json")
+
+    get "/api/redemptions"
+    assert_response :success
+    body = response.parsed_body
+    assert_equal 3, body["total"]
+    assert(body["redemptions"].all? { |r| r["member_known"] })
+
+    get "/api/redemptions", params: { status: "pending" }
+    assert_equal ["RX10092"], response.parsed_body["redemptions"].map { |r| r["txn_id"] }
+  end
+
+  test "every read endpoint responds" do
+    post "/api/demo/load_samples", params: { as_of_date: "2024-01-20" }
+    paths = %w[/api/summary /api/loads /api/issues /api/countries /api/countries/AUS
+               /api/redemptions /api/members/NAME:MIKE] + ["/api/loads/#{LoadBatch.first.id}"]
+    paths.each do |path|
+      get path
+      assert_response :success, path
+    end
+  end
+
   test "unknown member and country are 404" do
     get "/api/members/ID:nope"
     assert_response :not_found
