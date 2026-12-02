@@ -89,7 +89,7 @@ Postgres on host port 5433. Run tests inside the containers with
 ### Option B — published images from Docker Hub (no source code needed)
 
 ```bash
-DOCKERHUB_USER=<user> docker compose -f docker-compose.hub.yml up
+docker compose -f docker-compose.hub.yml up      # pulls sreenakodoth/skypoints-*
 ```
 
 Dashboard on http://localhost:8080 (nginx serves the React build and proxies `/api` to Rails,
@@ -97,7 +97,7 @@ which runs in production mode). To publish new images (multi-arch, Intel + Apple
 
 ```bash
 docker login
-scripts/publish-images.sh <dockerhub-user>
+scripts/publish-images.sh sreenakodoth
 ```
 
 > Snowflake is a cloud service and can't run in a container; the SQL in `warehouse/snowflake/`
