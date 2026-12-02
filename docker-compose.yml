@@ -1,4 +1,7 @@
-# Local Postgres for the Rails API:  docker compose up -d
+# Whole stack in one command:   docker compose up --build
+#   Dashboard  http://localhost:5173
+#   API        http://localhost:3000
+#   Postgres   localhost:5433 (user/password: postgres)
 services:
   db:
     image: postgres:16
@@ -6,8 +9,45 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
     ports:
-      - "5432:5432"
+      - "5433:5432" # 5433 on the host so it never clashes with a local Postgres
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    build: ./backend
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      RAILS_ENV: development
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./backend:/app            # code changes reload without rebuilding
+      - bundle:/usr/local/bundle  # keep installed gems out of the mounted folder
+      - ./sample_data:/sample_data:ro
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    environment:
+      API_URL: http://backend:3000  # Vite proxies /api here (see vite.config.js)
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules           # keep the container's node_modules
+    depends_on:
+      - backend
+
 volumes:
   pgdata:
+  bundle:

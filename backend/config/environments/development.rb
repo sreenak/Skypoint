@@ -10,4 +10,6 @@ Rails.application.configure do
   config.active_record.migration_error = :page_load
   config.active_record.verbose_query_logs = true
   config.x.demo_endpoints = true
+  # Allow requests addressed to the docker-compose service name
+  config.hosts << "backend"
 end

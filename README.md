@@ -73,7 +73,22 @@ A few highlights (full list with rule codes in the findings doc):
 
 ## Running it
 
-Prerequisites: Ruby 3.2+, Node 20+, PostgreSQL 14+ (or `docker compose up -d`).
+### Option A — Docker (one command)
+
+Needs only Docker Desktop.
+
+```bash
+docker compose up --build
+```
+
+Open http://localhost:5173 and click **Load sample data**. The API is on :3000,
+Postgres on host port 5433. Run tests inside the containers with
+`docker compose exec backend bin/rails test` and `docker compose exec frontend npm test`.
+`docker compose down -v` stops everything and deletes the database.
+
+### Option B — locally
+
+Prerequisites: Ruby 3.2+, Node 20+, PostgreSQL 14+.
 
 ```bash
 # API  (http://localhost:3000)

@@ -1,0 +1,10 @@
+#!/bin/bash
+set -e
+
+# Stale pid from a previous container run would stop Puma from starting
+rm -f tmp/pids/server.pid
+
+# Create the database, run migrations and seeds (no-op if already done)
+bin/rails db:prepare
+
+exec "$@"
